@@ -1,0 +1,12 @@
+{
+  "owner": "<github-username>",
+  "repos": "*",
+  "exclude": [],
+  "approver_discord_id": "<YOUR_DISCORD_USER_ID>",
+  "approval_channel_id": "<DEV_REVIEW_CHANNEL_ID>",
+  "approval_ttl_seconds": 900,
+  "merge_method": "squash",
+  "auto_merge": [
+    {"repo": "<notes-repo>", "added_only_under": "inbox/", "max_additions": 200}
+  ]
+}

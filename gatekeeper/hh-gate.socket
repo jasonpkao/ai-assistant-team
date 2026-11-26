@@ -1,0 +1,17 @@
+[Unit]
+Description=hh-gate GitHub gatekeeper sockets (one per Hermes role)
+After=hermes-heavy-jobs-production.service
+Requires=hermes-heavy-jobs-production.service
+PartOf=hermes-heavy-jobs-production.service
+[Socket]
+ListenStream=/run/hermes-heavy-jobs-production/manager/github.sock
+ListenStream=/run/hermes-heavy-jobs-production/atlas/github.sock
+ListenStream=/run/hermes-heavy-jobs-production/milo/github.sock
+ListenStream=/run/hermes-heavy-jobs-production/dex/github.sock
+ListenStream=/run/hermes-heavy-jobs-production/argus/github.sock
+SocketMode=0600
+DirectoryMode=0755
+ExecStartPost=/usr/bin/chown 10000:10000 /run/hermes-heavy-jobs-production/manager/github.sock /run/hermes-heavy-jobs-production/atlas/github.sock /run/hermes-heavy-jobs-production/milo/github.sock /run/hermes-heavy-jobs-production/dex/github.sock /run/hermes-heavy-jobs-production/argus/github.sock
+Service=hh-gate.service
+[Install]
+WantedBy=sockets.target

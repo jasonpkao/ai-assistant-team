@@ -1,0 +1,18 @@
+# secrets — never commit real values
+.env
+.env.*
+!.env.example
+**/secrets/
+*.token
+gatekeeper/policy.json
+team/routes.json
+config/profiles/*/config.yaml
+
+# runtime state, logs, data
+runtime/
+data/
+output/
+*.log
+__pycache__/
+*.py[cod]
+.DS_Store

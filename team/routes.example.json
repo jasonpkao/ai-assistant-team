@@ -1,0 +1,26 @@
+{
+  "_comment": "Copy to team/routes.json and fill in your own Discord IDs. routes.json is git-ignored.",
+  "transport": "five-discord-bots",
+  "guild_id": "<DISCORD_SERVER_ID>",
+  "channels": {
+    "team-room":     { "id": "<CHANNEL_ID>", "role": "hermes",    "project": null },
+    "research":      { "id": "<CHANNEL_ID>", "role": "atlas",     "project": "industry-research" },
+    "events":        { "id": "<CHANNEL_ID>", "role": "milo",      "project": "book-club" },
+    "dev-review":    { "id": "<CHANNEL_ID>", "role": "dex-argus", "project": null }
+  },
+  "products": {
+    "demo-app": { "repo": "/workspace/demo-app", "status": "registered" }
+  },
+  "limits": {
+    "max_concurrent_codex_jobs": 2,
+    "max_fix_rounds": 2,
+    "external_actions": "follow-explicit-authorization"
+  },
+  "bots": {
+    "hermes": { "id": "<BOT_USER_ID>", "profile": "hh-manager" },
+    "atlas":  { "id": "<BOT_USER_ID>", "profile": "hh-atlas" },
+    "milo":   { "id": "<BOT_USER_ID>", "profile": "hh-milo" },
+    "dex":    { "id": "<BOT_USER_ID>", "profile": "hh-dex" },
+    "argus":  { "id": "<BOT_USER_ID>", "profile": "hh-argus" }
+  }
+}

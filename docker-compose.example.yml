@@ -1,0 +1,121 @@
+# EXAMPLE — sanitized from the real deployment (originally generated as JSON by a small Python script).
+# Shows the isolation model; paths and project names are generic placeholders.
+# The live file additionally mounts the gatekeeper socket and a read-only shared-skills folder.
+#
+# Every container: non-root UID 10000, read-only root FS, all Linux capabilities dropped,
+# no-new-privileges, no published ports, no host network, no Docker socket, memory/CPU caps.
+
+x-bot: &bot
+  image: hermes-team:pilot            # built from ./Dockerfile (upstream image pinned by digest + Codex CLI)
+  user: "10000:10000"
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 160
+  cpus: 0.65
+  tmpfs: ["/tmp:rw,nosuid,nodev,size=128m,uid=10000,gid=10000,mode=1777"]
+  working_dir: /workspace/team
+  networks: [agents]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  manager:
+    <<: *bot
+    container_name: team-manager
+    mem_limit: 512m
+    command: ["-p", "hh-manager", "gateway", "run", "--force"]
+    environment:
+      HOME: /home/agent
+      HERMES_HOME: /opt/data/profiles/hh-manager
+      HERMES_WRITE_SAFE_ROOT: /opt/data/profiles/hh-manager:/workspace/team/runtime:/workspace/team/projects
+    volumes:
+      - ./auth:/opt/data:rw                                   # shared, locked OAuth store (not copied per bot)
+      - ./profiles/hh-manager:/opt/data/profiles/hh-manager:rw
+      - ./workcopy:/workspace/team:ro                         # sees the team repo read-only...
+      - ./workcopy/projects:/workspace/team/projects:rw       # ...but may update project coordination records
+      - ./reports:/workspace/team/runtime:rw
+      - ./homes/manager:/home/agent:rw
+
+  atlas:
+    <<: *bot
+    container_name: team-atlas
+    mem_limit: 512m
+    command: ["-p", "hh-atlas", "gateway", "run", "--force"]
+    environment:
+      HOME: /home/agent
+      HERMES_HOME: /opt/data/profiles/hh-atlas
+      HERMES_WRITE_SAFE_ROOT: /opt/data/profiles/hh-atlas:/workspace/team/projects/industry-research
+    volumes:
+      - ./auth:/opt/data:rw
+      - ./profiles/hh-atlas:/opt/data/profiles/hh-atlas:rw
+      - ./workcopy:/workspace/team:ro
+      - ./workcopy/projects/industry-research:/workspace/team/projects/industry-research:rw  # only its own projects
+      - ./homes/atlas:/home/agent:rw
+
+  milo:
+    <<: *bot
+    container_name: team-milo
+    mem_limit: 512m
+    command: ["-p", "hh-milo", "gateway", "run", "--force"]
+    environment:
+      HOME: /home/agent
+      HERMES_HOME: /opt/data/profiles/hh-milo
+      HERMES_WRITE_SAFE_ROOT: /opt/data/profiles/hh-milo:/workspace/team/projects/book-club
+    volumes:
+      - ./auth:/opt/data:rw
+      - ./profiles/hh-milo:/opt/data/profiles/hh-milo:rw
+      - ./workcopy:/workspace/team:ro
+      - ./workcopy/projects/book-club:/workspace/team/projects/book-club:rw
+      - ./homes/milo:/home/agent:rw
+
+  dex:
+    <<: *bot
+    container_name: team-dex
+    mem_limit: 768m
+    command: ["-p", "hh-dex", "gateway", "run", "--force"]
+    security_opt:                                             # scoped profiles so Codex's own sandbox (bubblewrap) can start
+      - "no-new-privileges:true"
+      - "seccomp=./codex-seccomp.json"
+      - "apparmor=team-codex"
+    environment:
+      HOME: /home/agent
+      HERMES_HOME: /opt/data/profiles/hh-dex
+      CODEX_HOME: /home/agent/.codex
+      HERMES_WRITE_SAFE_ROOT: /opt/data/profiles/hh-dex:/workspace/team:/home/agent/repos
+    volumes:
+      - ./auth:/opt/data:rw
+      - ./profiles/hh-dex:/opt/data/profiles/hh-dex:rw
+      - ./workcopy:/workspace/team:rw                         # the only role with write access to source
+      - ./reports:/workspace/team/runtime:rw
+      - ./homes/dex:/home/agent:rw
+      - ./codex-auth:/home/agent/.codex:rw                    # Codex CLI login (ChatGPT), separate from the bot login
+
+  argus:
+    <<: *bot
+    container_name: team-argus
+    mem_limit: 768m                                           # 512m caused an OOM during review; raised
+    command: ["-p", "hh-argus", "gateway", "run", "--force"]
+    security_opt:
+      - "no-new-privileges:true"
+      - "seccomp=./codex-seccomp.json"
+      - "apparmor=team-codex"
+    environment:
+      HOME: /home/agent
+      HERMES_HOME: /opt/data/profiles/hh-argus
+      CODEX_HOME: /home/agent/.codex
+      HERMES_WRITE_SAFE_ROOT: /opt/data/profiles/hh-argus:/workspace/team/runtime/runs
+    volumes:
+      - ./auth:/opt/data:rw
+      - ./profiles/hh-argus:/opt/data/profiles/hh-argus:rw
+      - ./workcopy:/workspace/team:ro                         # reviewer: source is read-only
+      - ./reports:/workspace/team/runtime:rw                  # may only write its review reports
+      - ./homes/argus:/home/agent:rw
+      - ./codex-auth:/home/agent/.codex:rw
+
+networks:
+  agents:
+    driver: bridge

@@ -1,0 +1,27 @@
+[Unit]
+Description=hh-gate GitHub gatekeeper for Hermes bots
+Requires=hh-gate.socket
+After=hh-gate.socket network-online.target
+PartOf=hermes-heavy-jobs-production.service
+[Service]
+User=hh-gate
+Group=hh-gate
+# checkout 的 bundle 寫在各角色 socket 目錄下的 gate/（bot 容器內唯讀可見）
+# 角色目錄是 root:10000 750；只給 hh-gate 穿越權（x），不給讀取或列目錄。
+ExecStartPre=+/bin/sh -c 'for r in manager atlas milo dex argus; do d=/run/hermes-heavy-jobs-production/$r; setfacl -m u:hh-gate:x $d && install -d -o hh-gate -g hh-gate -m 755 $d/gate; done'
+ExecStart=/usr/bin/python3 -I -B /srv/hermes/control/gatekeeper/hh_gate.py
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/hh-gate /run/hermes-heavy-jobs-production
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=multi-user.target

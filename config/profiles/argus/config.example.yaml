@@ -1,0 +1,51 @@
+# EXAMPLE profile config for Argus (reviewer) — sanitized template, not a live file.
+# Key names follow the Hermes Agent profile config used in this project; verify against the
+# Hermes Agent version you run. Copy to profiles/hh-argus/config.yaml and fill in placeholders.
+# Only answers when @mentioned; runs Codex CLI in a read-only sandbox via scripts/team_codex.py.
+
+model:
+  provider: openai-codex            # signs in with an existing ChatGPT/Codex login, no pay-per-token API key
+  default: <OPENAI_MODEL_NAME>
+
+discord:
+  require_mention: true
+  thread_require_mention: true
+  bots_require_inline_mention: true # bots hand off to each other only by explicit inline @mention
+  allow_bots: mentions
+  allow_mentions:
+    everyone: false
+    roles: false
+    users: true
+    replied_user: false
+  allowed_channels: "<CHANNEL_ID>,<CHANNEL_ID>,<CHANNEL_ID>"
+  free_response_channels: ""
+  auto_thread: false
+  history_backfill: true
+  history_backfill_limit: 30
+  channel_prompts:
+    "<CHANNEL_ID>": "Project: <project-name>. You are argus. Read only this project's files."
+
+group_sessions_per_user: false      # one shared conversation per channel, so hand-offs stay visible
+
+agent:
+  max_turns: 40
+
+fallback_providers: []              # no silent fallback to a metered API when the subscription is rate-limited
+
+skills:
+  disabled: [claude-code, codex]    # role prompts decide when Codex CLI is used; no ad-hoc skill calls
+  external_dirs: [/opt/agent-skills] # shared skills, mounted read-only
+
+mcp_servers:
+  hermes_github:                    # bot-side MCP client for the GitHub gatekeeper (no token inside the bot)
+    command: python3
+    args: [/opt/gateway-hooks/hermes_github_mcp.py]
+
+display:
+  platforms:
+    discord:
+      tool_progress: "off"
+
+auxiliary:
+  background_review:
+    enabled: false                  # team rules live in version control, not self-rewritten by the agent
